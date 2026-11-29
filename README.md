@@ -1,696 +1,655 @@
-Grocery Delivery Data Engineering Capstone Project
+#  Grocery Delivery Data Engineering Project
 
-End-to-End Data Engineering Pipeline using Databricks, PySpark, Delta Lake, dbt and Medallion Architecture
+### End-to-End Batch & Incremental Data Pipeline using Databricks, PySpark, Delta Lake, dbt and Medallion Architecture
 
-1. Project Overview
+<p align="center">
 
-This project implements an end-to-end data engineering pipeline for a grocery delivery business. The pipeline processes grocery order data through multiple layers of data transformation, cleansing, validation, incremental processing, historical tracking, dimensional modeling, and business analytics.
+**Building a scalable data pipeline to transform raw grocery delivery data into analytics-ready datasets through data ingestion, data quality, incremental processing, historical tracking, dimensional modeling, and business analytics.**
 
-The project uses the Medallion Architecture consisting of Bronze, Silver, and Gold layers, with dbt integrated for transformation, incremental processing, and snapshot-based historical tracking.
+</p>
 
-The pipeline supports both:
+---
 
-Initial batch data processing
+##  Project Overview
 
-Incremental data processing
+This project implements an end-to-end Data Engineering pipeline for a Grocery Delivery business using **Databricks, PySpark, Delta Lake, dbt, and SQL**.
 
-The objective is to build a reliable, scalable, and automated data pipeline that transforms raw operational data into analytics-ready datasets.
+The pipeline processes data through the **Medallion Architecture (Bronze, Silver, and Gold)** and supports both initial batch processing and incremental data processing.
 
-2. Business Problem
+The initial batch is processed using Databricks and PySpark. The cleaned Silver dataset is then consumed by dbt for staging, intermediate processing, and snapshot-based historical tracking.
 
-A grocery delivery company generates order data from its operational systems. The data contains information about:
+The incremental pipeline processes a second batch containing new and updated records, merges the changes into the existing dataset, tracks historical changes through dbt snapshots, and refreshes the Gold layer for business analytics.
 
-Customers
+###  Project Goals
 
-Grocery orders
+- Build an end-to-end data engineering pipeline.
+- Implement Bronze, Silver, and Gold architecture.
+- Process initial and incremental datasets.
+- Perform data quality checks and cleansing.
+- Handle duplicates, null values, blanks, and invalid records.
+- Implement incremental processing and merge operations.
+- Maintain historical data using dbt snapshots.
+- Build a dimensional data model.
+- Create business KPI tables.
+- Orchestrate pipeline execution using Databricks Jobs.
 
-Product categories
+---
 
-Delivery locations
+##  Architecture
 
-Order amounts
+The project follows the **Medallion Architecture**.
 
-Delivery and fulfillment statuses
+```mermaid
+flowchart TD
 
-Order dates
+    A[Source CSV Files] --> B[Databricks Volumes]
 
-The business requires a centralized analytics platform to:
+    B --> C[Bronze Layer]
+    C --> D[Silver Layer]
 
-Track sales performance
+    D --> E[dbt Staging Model]
+    E --> F[dbt Intermediate Model]
 
-Analyze customer purchasing behavior
+    F --> G[dbt Snapshot]
 
-Monitor city-wise business performance
+    G --> H[Gold Layer]
 
-Analyze product category performance
+    H --> I[Dimension Tables]
+    H --> J[Fact Table]
+    H --> K[KPI Tables]
 
-Monitor delivery fulfillment
+    I --> L[Business Analytics]
+    J --> L
+    K --> L
+```
 
-Track historical changes in operational data
+### Architecture Components
 
-Support incremental updates without reprocessing the complete dataset
+| Layer | Technology | Purpose |
+|---|---|---|
+| Source | CSV | Raw source datasets |
+| Storage | Databricks Volumes | Source file storage |
+| Bronze | Databricks + PySpark | Raw ingestion and data quality |
+| Silver | Databricks + PySpark | Data cleaning and transformation |
+| Staging | dbt | Prepare Silver data for downstream processing |
+| Intermediate | dbt | Incremental merge processing |
+| Snapshot | dbt | Historical change tracking |
+| Gold | Databricks | Analytical dimensional model |
+| Orchestration | Databricks Jobs | Automated pipeline execution |
 
-3. Project Objectives
+---
 
-The main objectives of this project are:
+## ⚙️ Technology Stack
 
-Build an end-to-end data engineering pipeline.
+| Technology | Usage |
+|---|---|
+| **Databricks** | Data engineering and pipeline execution |
+| **Apache Spark** | Distributed data processing |
+| **PySpark** | Data transformation and cleansing |
+| **SQL** | Data manipulation and analytics |
+| **Delta Lake** | Reliable table storage |
+| **dbt** | Staging, intermediate transformations, incremental models and snapshots |
+| **Git** | Version control |
+| **Databricks Volumes** | Source file storage |
+| **Databricks Jobs** | Pipeline orchestration |
+| **Medallion Architecture** | Data organization |
 
-Implement Bronze, Silver, and Gold layers.
+---
 
-Ingest initial and incremental datasets.
+#  Pipeline Workflow
 
-Perform data quality checks.
-
-Handle null values, duplicates, invalid records, and blank values.
-
-Implement incremental data processing.
-
-Merge new and updated records.
-
-Implement historical data tracking using dbt snapshots.
-
-Create dimension and fact tables.
-
-Build business KPI tables.
-
-Automate pipeline execution using Databricks Jobs.
-
-Validate data across pipeline layers.
-
-4. Technology Stack
-
-Technology
-
-Purpose
-
-Databricks
-
-Data engineering platform
-
-Apache Spark
-
-Distributed data processing
-
-PySpark
-
-Data transformation and processing
-
-Delta Lake
-
-Reliable storage and table management
-
-SQL
-
-Data analysis and transformations
-
-dbt
-
-Data transformation, incremental models and snapshots
-
-Git
-
-Version control
-
-Databricks Volumes
-
-Source file storage
-
-Medallion Architecture
-
-Data organization
-
-Databricks Jobs
-
-Pipeline orchestration
-
-5. Architecture
-
-The project follows the Medallion Architecture.
-
-                 SOURCE DATA
-                      |
-          Initial Batch / Batch 2
-                      |
-             Databricks Volume
-                      |
-                      ▼
-               BRONZE LAYER
-          Raw Data Ingestion
-          Source Data Preservation
-          Audit Metadata
-          Data Quality Checks
-                      |
-                      ▼
-                SILVER LAYER
-          Data Cleansing
-          Standardization
-          Null Handling
-          Duplicate Handling
-          Invalid Record Handling
-          Data Transformation
-                      |
-                      ▼
-                  DBT LAYER
-              Staging Models
-                      |
-                      ▼
-             Intermediate Model
-          Incremental MERGE Processing
-          New Records + Updated Records
-                      |
-                      ▼
-              DBT SNAPSHOT
-          Historical Data Tracking
-          SCD Type 2 Behavior
-                      |
-                      ▼
-                GOLD LAYER
-          Dimension Tables
-          Fact Table
-          Business KPI Tables
-                      |
-                      ▼
-              BUSINESS ANALYTICS
-          Sales
-          Customers
-          Cities
-          Categories
-          Fulfillment
-          Monthly Performance
-
-6. Data Flow
-
-The pipeline processes data in the following sequence:
-
-Initial Batch Processing
-
-The first batch of source data is processed through the pipeline to establish the initial dataset.
-
-Initial Source Data
-        ↓
-Bronze
-        ↓
-Silver
-        ↓
+The project implements two major workflows:
+
+1. **Initial Batch Processing**
+2. **Incremental Batch Processing**
+
+---
+
+##  1. Initial Batch Processing
+
+The initial dataset establishes the baseline data for the pipeline.
+
+### Workflow
+
+```text
+Initial Source Dataset
+        │
+        ▼
+Databricks Volume
+        │
+        ▼
+Bronze Layer
+        │
+        ▼
+Silver Layer
+        │
+        ▼
 dbt Staging
-        ↓
+        │
+        ▼
 dbt Intermediate
-        ↓
-dbt Snapshot
-        ↓
-Gold
+        │
+        ▼
+Initial dbt Snapshot
+        │
+        ▼
+Gold Layer
+        │
+        ▼
+Dimensions + Fact + KPI Tables
+```
 
-Incremental Batch Processing
+### Initial Processing Steps
 
-The second batch contains:
+#### Step 1 — Source Ingestion
 
-New records
+Initial source CSV files are stored in Databricks Volumes and ingested using Databricks notebooks.
 
-Existing records
+#### Step 2 — Bronze Layer
 
-Updated records
+Raw source data is ingested into the Bronze layer.
 
-The incremental pipeline processes only the incoming batch and merges the new and updated records into the existing dataset.
+The Bronze layer is responsible for:
 
-Batch 2 Source Data
-        ↓
-Bronze
-        ↓
-Silver
-        ↓
+- Raw data ingestion
+- Source data preservation
+- Data quality identification
+- Duplicate identification
+- Null value identification
+- Blank value identification
+- Invalid record identification
+- Audit information where implemented
+
+#### Step 3 — Silver Layer
+
+The Bronze dataset is processed using PySpark to create the Silver dataset.
+
+Silver transformations include:
+
+- Data cleaning
+- Null handling
+- Blank value handling
+- Duplicate handling
+- Data type correction
+- Date validation
+- Data standardization
+- Invalid record handling
+- Business rule application
+
+The Silver layer provides cleaned data for downstream processing.
+
+#### Step 4 — dbt Staging
+
+The Silver table is consumed by dbt.
+
+The staging model prepares the Silver dataset for downstream transformation.
+
+**Model:**
+
+`stg_grocery_orders_incremental`
+
+#### Step 5 — dbt Intermediate
+
+The staging dataset is processed through the intermediate model.
+
+**Model:**
+
+`int_grocery_orders_merged`
+
+This model acts as the processed dataset for subsequent incremental operations.
+
+#### Step 6 — Initial dbt Snapshot
+
+An initial dbt snapshot is created to establish the historical baseline.
+
+**Snapshot:**
+
+`snap_grocery_orders`
+
+This snapshot establishes the baseline records used for future change tracking.
+
+#### Step 7 — Gold Layer
+
+The processed data is used to build the Gold layer.
+
+The Gold layer contains:
+
+- Dimension tables
+- Fact table
+- Business KPI tables
+
+---
+
+#  2. Incremental Batch Processing
+
+The incremental pipeline processes a second dataset containing a combination of new and existing records.
+
+The incremental dataset includes:
+
+- New records
+- Existing records
+- Updated records
+
+The objective is to process the incoming data without unnecessarily reprocessing the entire dataset.
+
+### Incremental Workflow
+
+```text
+Batch 2 Source Dataset
+        │
+        ▼
+Databricks Volume
+        │
+        ▼
+Bronze Processing
+        │
+        ▼
+Silver Processing
+        │
+        ▼
 dbt Staging
-        ↓
+        │
+        ▼
 dbt Intermediate MERGE
-        ↓
+        │
+        ▼
 dbt Snapshot
-        ↓
+        │
+        ▼
 Gold Refresh
+        │
+        ▼
+Business Analytics
+```
 
-7. Source Data
+### Incremental Processing Steps
 
-The project uses grocery delivery order datasets containing transactional and customer information.
+| Step | Processing | Technology |
+|---|---|---|
+| 1 | Batch 2 source ingestion | Databricks |
+| 2 | Bronze processing | PySpark |
+| 3 | Silver transformations | PySpark |
+| 4 | Staging model execution | dbt |
+| 5 | Incremental merge | dbt |
+| 6 | Historical tracking | dbt Snapshot |
+| 7 | Gold refresh | Databricks |
 
-Example Data Attributes
+### Incremental Record Processing
 
-Column
+| Record Type | Expected Processing |
+|---|---|
+| New record | Insert into target |
+| Existing unchanged record | Avoid unnecessary duplication |
+| Updated record | Update the existing target record |
+| Duplicate record | Handle through duplicate management logic |
+| Invalid record | Handle through data quality logic |
 
-Description
+---
 
-order_id
+#  Bronze Layer
 
-Unique order identifier
+## Purpose
 
-customer_id
+The Bronze layer stores the raw ingested source data.
 
-Customer identifier
+It acts as the initial landing and ingestion layer of the data pipeline.
 
-customer_name
+### Responsibilities
 
-Customer name
+- Ingest source data
+- Preserve source records
+- Perform initial data quality identification
+- Identify duplicate records
+- Identify null values
+- Identify blank values
+- Identify invalid records
+- Support downstream transformations
 
-city
+### Data Quality Checks
 
-Customer/order city
+- Null value checks
+- Duplicate checks
+- Blank string checks
+- Invalid record checks
+- Schema validation
 
-category
+---
 
-Grocery category
+#  Silver Layer
 
-order_date
+## Purpose
 
-Date of order
+The Silver layer contains cleaned and transformed data.
 
-quantity
+The Bronze data is processed using PySpark to prepare it for downstream dbt transformations.
 
-Quantity purchased
+### Transformations
 
-price
+- Null value handling
+- Blank value handling
+- Duplicate removal or management
+- Data type conversion
+- Date validation
+- Text standardization
+- Invalid data handling
+- Business rule implementation
+- Data cleansing
 
-Product price
+The Silver layer serves as the clean source for the dbt staging model.
 
-total_amount
+---
 
-Total order value
+#  dbt Transformation Layer
 
-delivery_status
+dbt is integrated after the Databricks Silver layer.
 
-Order delivery status
+The dbt layer performs structured transformations, incremental merging, and historical tracking.
 
-The source data is provided in CSV format and stored in Databricks Volumes.
+## 1. Staging Model
 
-8. Bronze Layer
+**Model:**
 
-Purpose
+`stg_grocery_orders_incremental`
 
-The Bronze layer stores raw ingested source data with minimal transformation.
+### Responsibilities
 
-Responsibilities
+- Read the Silver dataset
+- Prepare the data for downstream models
+- Standardize the staging structure
+- Support incremental processing
 
-Source data ingestion
+---
 
-Preserve original source records
+## 2. Intermediate Model
 
-Add ingestion metadata
+**Model:**
 
-Identify duplicate records
+`int_grocery_orders_merged`
 
-Identify null and invalid records
+### Responsibilities
 
-Maintain data traceability
+- Process staged data
+- Merge incoming incremental records
+- Insert new records
+- Update existing records
+- Maintain the current processed dataset
 
-Separate bad records where required
+The intermediate model acts as the primary processed dataset for downstream transformations.
 
-Processing
+---
 
-Source files are ingested into Bronze tables.
+#  Historical Data Tracking — dbt Snapshots
 
-The Bronze layer includes:
+**Snapshot:**
 
-Raw source records
+`snap_grocery_orders`
 
-Ingestion metadata
+dbt snapshots are used to track changes in the dataset over time.
 
-Data quality information
+The initial snapshot establishes the baseline, while incremental processing allows changed records to be captured in subsequent snapshot runs.
 
-Rejected or bad records
+### Snapshot Capabilities
 
-Data Quality Checks
+- Historical version tracking
+- Current record identification
+- Change tracking
+- Record validity periods
+- Historical data analysis
 
-The following checks are performed:
+### Snapshot Metadata
 
-Null value identification
+| Column | Description |
+|---|---|
+| `dbt_scd_id` | Snapshot version identifier |
+| `dbt_valid_from` | Beginning of record validity |
+| `dbt_valid_to` | End of record validity |
+| `dbt_updated_at` | Update timestamp, depending on configuration |
 
-Duplicate identification
+### Historical Record Behavior
 
-Blank value identification
+```text
+Record Version 1
+        │
+        ▼
+Original Record
+dbt_valid_to = timestamp
+        │
+        ▼
+Record Version 2
+        │
+        ▼
+Updated Record
+dbt_valid_to = NULL
+```
 
-Invalid record identification
+The current version of a record is generally identified by a null `dbt_valid_to` value.
 
-Schema validation
+---
 
-9. Silver Layer
+#  Gold Layer
 
-Purpose
+The Gold layer contains analytics-ready datasets designed for business reporting and analytical queries.
 
-The Silver layer contains cleaned, standardized, and transformed data.
+The project uses a **Star Schema** dimensional model.
 
-Transformations
+## Dimension Tables
 
-Handle null values
+### `dim_customer`
 
-Handle blank values
-
-Remove or manage duplicate records
-
-Correct data types
-
-Validate date columns
-
-Standardize text columns
-
-Handle invalid records
-
-Apply business rules
-
-Prepare data for downstream transformations
-
-Data Quality
-
-The Silver layer is designed to contain clean and reliable records suitable for further analytical processing.
-
-10. Incremental Processing
-
-Incremental processing allows the pipeline to process new incoming data without reprocessing the entire dataset.
-
-Batch 1
-
-The initial dataset establishes the baseline records.
-
-Batch 2
-
-The second dataset contains new and changed records.
-
-The incremental processing logic identifies:
-
-New records
-
-Existing records
-
-Updated records
-
-Incremental Processing Flow
-
-Incoming Batch
-      ↓
-Bronze Ingestion
-      ↓
-Silver Transformation
-      ↓
-dbt Staging
-      ↓
-Intermediate MERGE
-      ↓
-Target Dataset Updated
-
-Expected Behavior
-
-Record Type
-
-Processing Behavior
-
-New record
-
-Insert into target
-
-Existing unchanged record
-
-Avoid unnecessary duplication
-
-Updated record
-
-Update existing target record
-
-Duplicate record
-
-Handle according to deduplication logic
-
-Invalid record
-
-Reject or handle according to data quality rules
-
-The incremental pipeline is designed to support reruns without creating duplicate records.
-
-11. dbt Implementation
-
-dbt is used for structured transformation and incremental data processing.
-
-dbt Models
-
-Staging Model
-
-The staging model prepares cleaned Silver data for downstream transformations.
-
-Model:
-
-stg_grocery_orders_incremental
-
-Responsibilities:
-
-Read Silver data
-
-Standardize column structure
-
-Prepare data for intermediate processing
-
-Support incremental pipeline execution
-
-Intermediate Model
-
-Model:
-
-int_grocery_orders_merged
-
-Responsibilities:
-
-Process incremental records
-
-Merge new records
-
-Update existing records
-
-Maintain the latest record state
-
-The intermediate model serves as the main processed dataset for downstream analytical processing.
-
-12. Historical Data Tracking – dbt Snapshot
-
-dbt snapshots are used to track historical changes in records.
-
-Snapshot:
-
-snap_grocery_orders
-
-The snapshot maintains historical versions of records when tracked data changes.
-
-Historical Tracking
-
-The snapshot supports:
-
-Current records
-
-Historical records
-
-Change tracking
-
-Record validity periods
-
-Snapshot Metadata
-
-Column
-
-Purpose
-
-dbt_valid_from
-
-Start of record validity
-
-dbt_valid_to
-
-End of record validity
-
-dbt_updated_at
-
-Update timestamp, depending on configuration
-
-dbt_scd_id
-
-Snapshot version identifier
-
-A current record generally has a null dbt_valid_to value, while expired historical records contain an end timestamp.
-
-This enables historical analysis of changes in the source data.
-
-13. Gold Layer
-
-The Gold layer contains analytics-ready datasets organized using dimensional modeling.
-
-The project follows a Star Schema approach.
-
-Dimension Tables
-
-dim_customer
-
-Contains customer-related attributes.
+Contains customer-related information.
 
 Example attributes:
 
-Customer key
+- Customer surrogate key
+- Customer ID
+- Customer name
+- Customer attributes
 
-Customer ID
+### `dim_city`
 
-Customer name
-
-Customer-related information
-
-dim_city
-
-Contains city and geographical attributes.
+Contains geographical information.
 
 Example attributes:
 
-City key
+- City surrogate key
+- City name
 
-City name
+### `dim_category`
 
-dim_category
-
-Contains grocery category attributes.
-
-Example attributes:
-
-Category key
-
-Category name
-
-dim_date
-
-Contains calendar attributes used for time-based analytics.
+Contains grocery category information.
 
 Example attributes:
 
-Date key
+- Category surrogate key
+- Category name
 
-Date
+### `dim_date`
 
-Day
-
-Month
-
-Month name
-
-Quarter
-
-Year
-
-Fact Table
-
-fact_orders
-
-The fact table stores transactional order information and foreign keys connecting to dimension tables.
+Contains date-related analytical attributes.
 
 Example attributes:
 
-Order ID
+- Date key
+- Date
+- Day
+- Month
+- Month name
+- Quarter
+- Year
 
-Customer key
+---
 
-City key
+## Fact Table
 
-Category key
+### `fact_orders`
 
-Date key
+The fact table stores transactional information and foreign keys connecting the fact table to the dimensions.
 
-Quantity
+Example attributes:
 
-Sales amount
+- Order ID
+- Customer key
+- City key
+- Category key
+- Date key
+- Quantity
+- Sales amount
 
-Star Schema
+---
 
-                  DIM_CUSTOMER
-                       |
-                       |
-DIM_CITY ------- FACT_ORDERS ------- DIM_CATEGORY
-                       |
-                       |
-                    DIM_DATE
+##  Star Schema
 
-14. Business KPI Tables
+```text
+                    DIM_CUSTOMER
+                         │
+                         │
+DIM_CITY ───────── FACT_ORDERS ───────── DIM_CATEGORY
+                         │
+                         │
+                      DIM_DATE
+```
 
-The Gold layer includes business KPI tables used for reporting and analysis.
+The dimensional model supports analytical queries across customers, cities, categories, and time.
 
-1. Sales by Category
+---
 
-Table:
+#  Business KPI Tables
 
-kpi_sales_by_category
+The Gold layer contains business KPI tables for reporting and analysis.
 
-Purpose:
+## 1. Sales by Category
 
-Analyze sales performance across grocery categories.
+**Table:**
 
-Business questions:
+`kpi_sales_by_category`
 
-Which category generates the highest revenue?
+### Business Questions
 
-What is the total sales amount by category?
+- Which category generates the highest revenue?
+- What is the total sales amount by category?
+- Which categories have the highest order volume?
 
-Which categories have the highest order volume?
+---
 
-2. Sales by City
+## 2. Sales by City
 
-Table:
+**Table:**
 
-kpi_sales_by_city
+`kpi_sales_by_city`
 
-Purpose:
+### Business Questions
 
-Analyze geographical sales performance.
+- Which city generates the highest sales?
+- What is the sales distribution across cities?
+- Which cities have the highest order volume?
 
-Business questions:
+---
 
-Which city generates the highest sales?
+## 3. Fulfillment Analysis
 
-What is the sales distribution across cities?
+**Table:**
 
-Which cities have the highest order volume?
+`kpi_fulfilment`
 
-3. Fulfillment Analysis
+### Business Questions
 
-Table:
+- How many orders are delivered?
+- How many orders are pending?
+- How many orders are cancelled?
+- What is the fulfillment performance?
 
-kpi_fulfilment
+---
 
-Purpose:
+## 4. Monthly Sales
 
-Analyze order fulfillment and delivery performance.
+**Table:**
 
-Business questions:
+`kpi_monthly_sales`
 
-How many orders are delivered?
+### Business Questions
 
-How many orders are pending?
+- What is the monthly revenue?
+- Which month generates the highest revenue?
+- How does sales performance change over time?
 
-How many orders are cancelled?
+---
 
-What is the fulfillment performance?
+#  Databricks Catalog Structure
 
-4. Monthly Sales
+The project uses the catalog:
 
-Table:
+```text
+grocery_delivery_project
+```
 
-kpi_monthly_sales
+## Bronze Schema
 
-Purpose:
+```text
+grocery_delivery_project.bronze
+```
 
-Analyze sales trends over time.
+Contains:
 
-Business questions:
+- Source tables
+- Bronze tables
+- Bad records
+- Duplicate-related tables
 
-What is monthly revenue?
+## Silver Schema
 
-Which month generates the highest revenue?
+```text
+grocery_delivery_project.silver
+```
 
-How does monthly sales performance change over time?
+Contains:
 
-15. Databricks Jobs Orchestration
+- Cleaned and transformed datasets
 
-The pipeline is organized into Databricks Jobs to automate execution.
+## dbt Development Schema
 
-Job 1 – Initial Pipeline
+```text
+grocery_delivery_project.dbt_dev
+```
 
-Job 1 processes the initial batch of data.
+Contains:
 
+- Staging models
+- Intermediate models
+
+## Snapshot Schema
+
+```text
+grocery_delivery_project.snapshot
+```
+
+Contains:
+
+- dbt snapshot tables
+- Historical record versions
+
+## Gold Schema
+
+```text
+grocery_delivery_project.gold
+```
+
+Contains:
+
+- Dimension tables
+- Fact tables
+- KPI tables
+
+---
+
+#  Databricks Job Orchestration
+
+The pipeline is organized into Databricks Jobs to automate processing.
+
+## Job 1 — Initial Pipeline
+
+Job 1 processes the initial dataset and establishes the baseline.
+
+```text
 Initial Source Ingestion
         ↓
 Bronze Processing
@@ -701,205 +660,106 @@ dbt Staging
         ↓
 dbt Intermediate
         ↓
-dbt Snapshot
+Initial Snapshot
         ↓
 Gold Refresh
-
-Job 2 – Incremental Pipeline
-
-Job 2 processes the incremental batch.
-
-Task ID
-
-Task Name
-
-Purpose
-
-B2T01
-
-Batch 2 Source Ingestion
-
-Load incremental source data
-
-B2T02
-
-Batch 2 Bronze
-
-Bronze processing
-
-B2T03
-
-Batch 2 Silver
-
-Silver transformations
-
-B2T04
-
-dbt Staging
-
-Execute staging model
-
-B2T05
-
-dbt Intermediate Merge
-
-Merge new and updated records
-
-B2T06
-
-dbt Snapshot
-
-Capture historical changes
-
-B2T07
-
-Gold Refresh
-
-Refresh analytical tables
-
-B2T08
-
-Validation
-
-Validate pipeline output
-
-Job 2 Dependency Flow
-
-B2T01
-  ↓
-B2T02
-  ↓
-B2T03
-  ↓
-B2T04
-  ↓
-B2T05
-  ↓
-B2T06
-  ↓
-B2T07
-  ↓
-B2T08
-
-Each task is configured to run after the previous task succeeds.
-
-16. Pipeline Validation
-
-Pipeline validation ensures that data is correctly processed across different layers.
-
-Validation Checks
-
-Verify record counts
-
-Validate Silver data
-
-Validate Intermediate data
-
-Validate Snapshot records
-
-Validate Gold Fact records
-
-Check duplicate order IDs
-
-Validate current and historical snapshot records
-
-Verify KPI table availability
-
-Validate incremental record processing
-
-Example Validation Metrics
-
-Layer
-
-Validation
-
-Bronze
-
-Source records ingested
-
-Silver
-
-Cleaned records
-
-Intermediate
-
-Current processed records
-
-Snapshot
-
-Current and historical versions
-
-Gold Fact
-
-Analytical transactions
-
-KPI Tables
-
-Business aggregation output
-
-17. Data Quality Framework
-
-Data quality checks are implemented throughout the pipeline.
-
-Checks
-
-Null value checks
-
-Duplicate record checks
-
-Blank string checks
-
-Invalid date checks
-
-Invalid data type checks
-
-Business rule validation
-
-Record count reconciliation
-
-Primary key uniqueness checks
-
-Data Quality Processing
-
-Source Data
-     ↓
-Data Quality Checks
-     ↓
-Valid Records
-     ↓
-Silver Transformation
-
-Invalid Records
-     ↓
-Bad Records / Rejection Handling
-
-18. Incremental Data Processing Benefits
-
-The incremental architecture provides the following benefits:
-
-Reduces unnecessary data processing
-
-Improves pipeline efficiency
-
-Avoids full dataset reprocessing
-
-Supports new record ingestion
-
-Supports existing record updates
-
-Maintains historical data
-
-Enables scalable data processing
-
-19. Project Folder Structure
-
-Example project structure:
-
+```
+
+## Job 2 — Incremental Pipeline
+
+Job 2 processes the second batch of incoming data.
+
+| Task ID | Task | Description |
+|---|---|---|
+| B2T01 | Batch 2 Source Ingestion | Load incremental source data |
+| B2T02 | Batch 2 Bronze | Process source data in Bronze |
+| B2T03 | Batch 2 Silver | Clean and transform incremental data |
+| B2T04 | dbt Staging | Execute staging model |
+| B2T05 | dbt Intermediate Merge | Merge new and updated records |
+| B2T06 | dbt Snapshot | Capture historical changes |
+| B2T07 | Gold Refresh | Refresh analytical tables |
+| B2T08 | Validation | Planned final pipeline validation |
+
+### Job Dependency Flow
+
+```text
+B2T01 — Source Ingestion
+        ↓
+B2T02 — Bronze
+        ↓
+B2T03 — Silver
+        ↓
+B2T04 — dbt Staging
+        ↓
+B2T05 — dbt Intermediate MERGE
+        ↓
+B2T06 — dbt Snapshot
+        ↓
+B2T07 — Gold Refresh
+        ↓
+B2T08 — Final Validation
+```
+
+The tasks are designed to execute sequentially, with each task dependent on the successful completion of the previous task.
+
+---
+
+#  Data Quality and Validation
+
+Data quality checks are incorporated throughout the pipeline.
+
+### Data Quality Checks
+
+- Null value identification
+- Duplicate identification
+- Blank value identification
+- Invalid date handling
+- Data type validation
+- Business rule validation
+- Record count reconciliation
+- Primary key uniqueness checks
+
+### Validation Objectives
+
+- Verify data ingestion
+- Verify Silver transformations
+- Verify incremental merge
+- Validate record uniqueness
+- Validate snapshot history
+- Validate Gold fact records
+- Verify KPI table generation
+- Compare record counts across layers
+
+---
+
+#  Project Benefits
+
+The implemented architecture provides:
+
+- Structured data processing
+- Separation of raw, cleaned, and analytical datasets
+- Improved data quality
+- Incremental processing
+- Reduced unnecessary reprocessing
+- New record insertion
+- Existing record updates
+- Historical data tracking
+- Dimensional modeling
+- Business KPI generation
+- Pipeline orchestration
+- Scalable data processing architecture
+
+---
+
+#  Project Structure
+
+```text
 databricks_final_project/
 │
 ├── dbt_project.yml
 │
 ├── models/
+│   │
 │   ├── staging/
 │   │   └── stg_grocery_orders_incremental.sql
 │   │
@@ -921,190 +781,107 @@ databricks_final_project/
 ├── macros/
 │
 ├── notebooks/
-│   ├── 01_source_ingestion
-│   ├── 02_bronze
-│   ├── 03_silver
-│   ├── 04_gold
-│   └── incremental_notebooks/
+│   │
+│   ├── Initial_Batch/
+│   │   ├── Source_Ingestion
+│   │   ├── Bronze
+│   │   ├── Silver
+│   │   └── Gold
+│   │
+│   └── Incremental_Batch/
+│       ├── Batch2_Source_Ingestion
+│       ├── Batch2_Bronze
+│       ├── Batch2_Silver
+│       └── Gold_Refresh
 │
 ├── README.md
 │
 └── .gitignore
+```
 
-20. Databricks Catalog Structure
+---
 
-The project uses the catalog:
+#  Validation Strategy
 
-grocery_delivery_project
+The pipeline validation process is designed to verify the successful movement and transformation of data across the pipeline.
 
-Bronze Schema
+### Validation Areas
 
-grocery_delivery_project.bronze
+| Layer | Validation |
+|---|---|
+| Bronze | Ingestion and source record checks |
+| Silver | Data quality and transformation checks |
+| dbt Staging | Staging model output |
+| Intermediate | Incremental merge and uniqueness |
+| Snapshot | Current and historical records |
+| Gold Fact | Transactional data validation |
+| KPI Tables | Business aggregation validation |
 
-Contains:
+---
 
-Source tables
+#  Challenges Addressed
 
-Bronze tables
+This project addresses several real-world data engineering challenges:
 
-Bad records
+- Handling dirty source data
+- Managing duplicate records
+- Handling null and blank values
+- Identifying invalid data
+- Incremental data processing
+- Updating existing records
+- Avoiding duplicate insertions
+- Maintaining historical records
+- Designing dimensional models
+- Orchestrating multiple pipeline tasks
+- Validating data across different layers
 
-Duplicate-related data
+---
 
-Silver Schema
+#  Future Enhancements
 
-grocery_delivery_project.silver
+Potential future enhancements include:
 
-Contains:
+- Automated pipeline monitoring
+- Failure notifications
+- Retry mechanisms
+- Advanced data quality framework
+- dbt automated testing
+- dbt documentation and lineage
+- CI/CD integration
+- Performance optimization
+- Data partitioning
+- Power BI dashboards
+- Streaming data ingestion
+- Additional business analytics
 
-Cleaned and transformed datasets
+---
 
-dbt Development Schema
+#  Conclusion
 
-grocery_delivery_project.dbt_dev
+This project demonstrates a practical end-to-end Data Engineering pipeline using **Databricks, PySpark, Delta Lake, dbt, SQL, and Medallion Architecture**.
 
-Contains:
+The initial batch establishes the baseline dataset through Databricks Bronze and Silver processing, followed by dbt staging, intermediate transformation, and an initial snapshot.
 
-Staging models
+The incremental pipeline processes new and updated data, merges the changes into the existing dataset, tracks historical changes through dbt snapshots, and refreshes the Gold layer.
 
-Intermediate models
+The final Gold layer provides a dimensional data model and business KPI tables for analytical reporting.
 
-Snapshot Schema
+The project demonstrates key Data Engineering concepts including:
 
-grocery_delivery_project.snapshot
+**Batch Processing • Incremental Processing • Data Quality • Delta Lake • dbt • MERGE • Historical Tracking • Dimensional Modeling • Star Schema • Pipeline Orchestration**
 
-Contains:
+---
 
-dbt snapshot tables
+##  Author
 
-Historical record versions
+**Harsha Poojary**
 
-Gold Schema
+**Data Engineering | Databricks | PySpark | SQL | dbt | Delta Lake**
 
-grocery_delivery_project.gold
+---
 
-Contains:
 
-Dimension tables
 
-Fact tables
 
-KPI tables
 
-21. Expected Outcomes
-
-The completed pipeline is expected to provide:
-
-Automated initial data processing
-
-Automated incremental data processing
-
-Data quality handling
-
-Reliable Bronze and Silver datasets
-
-Incremental record merging
-
-Historical change tracking
-
-Dimensional data modeling
-
-Business KPI generation
-
-Pipeline orchestration
-
-Validation and reconciliation
-
-22. Challenges Addressed
-
-This project addresses common data engineering challenges:
-
-Handling dirty source data
-
-Managing duplicates
-
-Handling missing and blank values
-
-Validating source records
-
-Processing incremental datasets
-
-Updating existing records
-
-Avoiding duplicate inserts
-
-Maintaining historical changes
-
-Designing fact and dimension tables
-
-Automating multi-stage pipeline execution
-
-23. Future Enhancements
-
-Possible future enhancements include:
-
-Advanced data quality monitoring
-
-Automated pipeline alerting
-
-Retry mechanisms
-
-Pipeline performance optimization
-
-Partitioning strategies
-
-Data lineage documentation
-
-dbt documentation generation
-
-Automated dbt testing
-
-CI/CD integration
-
-Dashboard development using Power BI
-
-Real-time streaming ingestion
-
-Additional business analytics
-
-24. Conclusion
-
-This project demonstrates the implementation of an end-to-end data engineering solution using Databricks, PySpark, Delta Lake, dbt, and the Medallion Architecture.
-
-The pipeline transforms raw grocery delivery data into analytics-ready datasets through data ingestion, cleansing, incremental processing, historical tracking, dimensional modeling, and business KPI generation.
-
-By integrating incremental processing and pipeline orchestration, the project provides a foundation for scalable, reliable, and maintainable data engineering workflows.
-
-Author
-
-Harsha Poojary
-
-Data Engineering | Databricks | PySpark | SQL | dbt | Delta Lake
-
-Project Status
-
-Initial batch pipeline
-
-Bronze layer
-
-Silver layer
-
-dbt staging model
-
-dbt intermediate model
-
-dbt snapshot configuration
-
-Gold dimensions and fact table
-
-Business KPI tables
-
-Incremental pipeline notebooks
-
-Job 2 orchestration configuration
-
-Job 2 end-to-end execution
-
-Final pipeline validation
-
-Final documentation and project presentation
+⭐ **This project was developed as a hands-on Data Engineering capstone to implement and understand real-world batch and incremental data processing workflows.**
